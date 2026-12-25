@@ -1,0 +1,28 @@
+on: {push: {paths: [song.txt, .github/workflows/build.yml]}}
+permissions: {contents: write}
+jobs:
+  b:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+    - run: |
+        cat > /tmp/b.py <<'E'
+        import base64,lzma,struct,hashlib
+        s=open("song.txt").read();s="".join(s.split())
+        b=lzma.decompress(base64.urlsafe_b64decode(s+"="*(-len(s)%4)))
+        assert hashlib.md5(b).hexdigest()=="08bd9e2c787af89bb6318afecb5c64b9"
+        n=len(b)//4;t=0;E=[]
+        for i in range(n):
+          t+=b[i];p=b[n+i];E+=[(t*8,1,p,b[3*n+i]*2),(t*8+b[2*n+i]*16,0,p,0)]
+        E.sort();o=b"\0\xc0\0";l=0
+        for a,k,p,v in E:
+          d=a-l;l=a;o+=(bytes([128|d>>7]) if d>127 else b"")+bytes([d&127,144,p,v])
+        o+=b"\0\xff\x2f\0"
+        open("its_like_im_not_even_here.mid","wb").write(b"MThd"+struct.pack(">IHHH",6,0,1,384)+b"MTrk"+struct.pack(">I",len(o))+o)
+        E
+        python3 /tmp/b.py
+        git config user.name bot
+        git config user.email bot@users.noreply.github.com
+        git add *.mid
+        git commit -m "Add song"
+        git push
