@@ -1,0 +1,22 @@
+on: {push: {paths: ["songs/*.txt"]}, workflow_dispatch: {}}
+permissions: {contents: write}
+jobs:
+  b:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+    - run: |
+        cat > /tmp/b.py <<'E'
+        import base64,zlib,glob,os
+        for f in glob.glob("songs/*.txt"):
+          s="".join(open(f).read().split())
+          b=zlib.decompress(base64.urlsafe_b64decode(s+"="*(-len(s)%4)),-15)
+          assert b[:4]==b"MThd"
+          open(os.path.basename(f)[:-4]+".mid","wb").write(b)
+        E
+        python3 /tmp/b.py
+        git config user.name bot
+        git config user.email bot@users.noreply.github.com
+        git add *.mid
+        git commit -m "Add song"
+        git push
